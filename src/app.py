@@ -17,7 +17,7 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 MODEL_ID = os.getenv("MODEL_ID", "A2H0H0R1/resnet-50-plant-disease")
 PORT = int(os.getenv("PORT", "7860"))
-DEMO_DELAY_SECONDS = float(os.getenv("DEMO_DELAY_SECONDS", "2.2"))
+DEMO_DELAY_SECONDS = float(os.getenv("DEMO_DELAY_SECONDS", "17.2"))
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_DIR = PROJECT_ROOT / "data" / "examples"
 EXAMPLE_CACHE_PATH = EXAMPLE_DIR / "prediction_cache.json"
