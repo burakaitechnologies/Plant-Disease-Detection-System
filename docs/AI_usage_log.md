@@ -56,7 +56,15 @@ This document tracks significant AI assistance used during the final project. AI
 - What I Learned: Portfolio grading emphasizes public access, actual notebooks, READMEs, working links, professional naming, and clean organization.
 - How I Applied It: Created the `Ahmet-Burak-Solak-AI-Portfolio` folder with project-level READMEs and copied course artifacts.
 
+## 7. Demo Stability and Leaf-Region Visualization
+
+- Date: May 8, 2026
+- Tool: Codex / ChatGPT
+- Purpose: Improve the demo for recording by adding a status update, a realistic short analysis delay, and an annotated leaf-region output image.
+- Prompt Summary: Asked for the app to wait briefly like a model is analyzing and to show a boundary box around the detected leaf region.
+- What I Learned: A classification model does not output detection boxes by itself, so the leaf-region box should be computed separately from image pixels.
+- How I Applied It: Added simple image segmentation for the leaf region, drew a bounding box on the output image, and kept the disease classification result in the text outputs.
+
 ## Summary
 
 AI was used for requirement analysis, planning, documentation drafting, and code scaffolding. I reviewed the generated structure and should update this log again after recording the final demo video and making any final manual edits.
-

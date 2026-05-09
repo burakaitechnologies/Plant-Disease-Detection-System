@@ -30,7 +30,7 @@ Open `http://127.0.0.1:7860`, click one of the example leaf images, or upload/ca
 
 Say:
 
-"The model returns the top predictions with confidence scores. The inference is running locally on my computer after the model is downloaded."
+"The app first identifies the leaf region in the image, then runs the local classifier and returns the top predictions with confidence scores. The inference is running locally on my computer after the model is downloaded."
 
 ## 5. Explain System
 
@@ -39,7 +39,7 @@ Mention:
 - Input: leaf photo
 - Preprocessing: resize/normalize through the model image processor
 - Model: ResNet-50 image classifier
-- Output: disease class and confidence
+- Output: analyzed leaf region, disease class, and confidence
 - Use case: early screening support for farmers or gardeners
 
 ## 6. Close

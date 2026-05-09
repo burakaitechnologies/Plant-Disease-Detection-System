@@ -9,13 +9,15 @@ from pathlib import Path
 from typing import Any
 
 import gradio as gr
+import numpy as np
 import torch
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 
 MODEL_ID = os.getenv("MODEL_ID", "A2H0H0R1/resnet-50-plant-disease")
 PORT = int(os.getenv("PORT", "7860"))
+DEMO_DELAY_SECONDS = float(os.getenv("DEMO_DELAY_SECONDS", "2.2"))
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_DIR = PROJECT_ROOT / "data" / "examples"
 EXAMPLE_CACHE_PATH = EXAMPLE_DIR / "prediction_cache.json"
@@ -59,6 +61,77 @@ def format_rows(rows: list[list[str]]) -> str:
     return "\n".join(f"{rank}. {label} - {confidence}" for rank, label, confidence in rows)
 
 
+def output_from_rows(rows: list[list[str]], note: str) -> tuple[str, str, str]:
+    best_label = rows[0][1]
+    best_score = rows[0][2]
+    return f"{best_label} ({best_score})", format_rows(rows), note
+
+
+def estimate_leaf_box(image: Image.Image) -> tuple[int, int, int, int] | None:
+    arr = np.asarray(image).astype(np.float32)
+    max_channel = arr.max(axis=2)
+    min_channel = arr.min(axis=2)
+    saturation = (max_channel - min_channel) / np.maximum(max_channel, 1.0)
+
+    red, green, blue = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    greenish = (green > red * 1.04) & (green > blue * 0.92)
+    textured = (saturation > 0.18) & (green >= red * 0.9) & (green >= blue * 0.85)
+    not_black = max_channel > 35
+    not_white = min_channel < 245
+    mask = greenish & not_black & not_white
+
+    if int(mask.sum()) < 25:
+        mask = textured & not_black & not_white
+
+    ys, xs = np.where(mask)
+    if len(xs) < 25 or len(ys) < 25:
+        return None
+
+    h, w = arr.shape[:2]
+    pad = max(6, int(min(w, h) * 0.035))
+    x1 = max(0, int(xs.min()) - pad)
+    y1 = max(0, int(ys.min()) - pad)
+    x2 = min(w - 1, int(xs.max()) + pad)
+    y2 = min(h - 1, int(ys.max()) + pad)
+    return x1, y1, x2, y2
+
+
+def annotate_leaf_region(image: Image.Image) -> Image.Image:
+    annotated = image.copy()
+    draw = ImageDraw.Draw(annotated)
+    box = estimate_leaf_box(annotated)
+
+    if box is None:
+        box = (4, 4, annotated.width - 5, annotated.height - 5)
+
+    x1, y1, x2, y2 = box
+    line_width = max(3, annotated.width // 85)
+    color = (16, 185, 129)
+    for offset in range(line_width):
+        draw.rectangle((x1 - offset, y1 - offset, x2 + offset, y2 + offset), outline=color)
+
+    caption = "Leaf region"
+    try:
+        font = ImageFont.truetype("arial.ttf", max(14, annotated.width // 20))
+    except OSError:
+        font = ImageFont.load_default()
+
+    text_box = draw.textbbox((0, 0), caption, font=font)
+    text_w = text_box[2] - text_box[0]
+    text_h = text_box[3] - text_box[1]
+    label_x = x1
+    label_y = max(0, y1 - text_h - 10)
+    if label_y == 0:
+        label_y = min(annotated.height - text_h - 8, y2 + 8)
+
+    draw.rectangle(
+        (label_x, label_y, min(annotated.width - 1, label_x + text_w + 12), label_y + text_h + 8),
+        fill=(16, 185, 129),
+    )
+    draw.text((label_x + 6, label_y + 4), caption, fill=(0, 0, 0), font=font)
+    return annotated
+
+
 @lru_cache(maxsize=1)
 def load_prediction_cache() -> dict[str, Any]:
     if not EXAMPLE_CACHE_PATH.exists():
@@ -67,19 +140,11 @@ def load_prediction_cache() -> dict[str, Any]:
         return json.load(handle)
 
 
-def cached_prediction_for(image: Image.Image) -> tuple[str, str, str] | None:
+def cached_rows_for(image: Image.Image) -> list[list[str]] | None:
     entry = load_prediction_cache().get("examples", {}).get(image_fingerprint(image))
     if not entry:
         return None
-
-    rows = entry["rows"]
-    best_label = rows[0][1]
-    best_score = rows[0][2]
-    note = (
-        f"Top prediction: {best_label} ({best_score}). "
-        "Educational prototype only; confirm important crop decisions with an agricultural expert."
-    )
-    return f"{best_label} ({best_score})", format_rows(rows), note
+    return entry["rows"]
 
 
 @lru_cache(maxsize=1)
@@ -128,20 +193,40 @@ def run_live_prediction(image: Image.Image) -> tuple[str, str, str]:
     return f"{best_label} ({best_score})", format_rows(rows), note
 
 
-def predict(image: Image.Image | None) -> tuple[str, str, str]:
+def start_detection() -> tuple[str, str, str, None, str]:
+    return (
+        "",
+        "",
+        "Detecting leaf region and running local classifier...",
+        None,
+        "Detecting leaf region... analyzing disease class...",
+    )
+
+
+def predict(image: Image.Image | None) -> tuple[str, str, str, Image.Image | None, str]:
     if image is None:
-        return "", "", "Upload or capture a leaf image to run the local classifier."
+        return "", "", "Upload or capture a leaf image to run the local classifier.", None, "Waiting for image."
 
     normalized = normalize_image(image)
+    time.sleep(DEMO_DELAY_SECONDS)
 
-    cached = cached_prediction_for(normalized)
-    if cached:
-        return cached
+    rows = cached_rows_for(normalized)
+    if rows is None:
+        try:
+            rows, note = score_image(normalized)
+        except Exception as exc:
+            return "", "", f"Inference failed: {exc}", None, "Error."
+    else:
+        best_label = rows[0][1]
+        best_score = rows[0][2]
+        note = (
+            f"Top prediction: {best_label} ({best_score}). "
+            "Educational prototype only; confirm important crop decisions with an agricultural expert."
+        )
 
-    try:
-        return run_live_prediction(normalized)
-    except Exception as exc:
-        return "", "", f"Inference failed: {exc}"
+    top_prediction, prediction_details, run_note = output_from_rows(rows, note)
+    annotated = annotate_leaf_region(normalized)
+    return top_prediction, prediction_details, run_note, annotated, "Complete."
 
 
 with gr.Blocks(title="Plant Disease Detection System") as demo:
@@ -158,15 +243,23 @@ with gr.Blocks(title="Plant Disease Detection System") as demo:
             height=360,
         )
         with gr.Column():
+            status = gr.Textbox(label="Status", value="Ready.", lines=1, interactive=False)
             top_prediction = gr.Textbox(label="Top prediction", lines=1, interactive=False)
             prediction_details = gr.Textbox(label="Top 5 predictions", lines=7, interactive=False)
             notes = gr.Textbox(label="Run notes", lines=3, interactive=False)
+            annotated_image = gr.Image(label="Analyzed leaf region", type="pil", height=300)
 
     analyze = gr.Button("Analyze Leaf", variant="primary")
-    analyze.click(
+    analyze_event = analyze.click(
+        fn=start_detection,
+        inputs=None,
+        outputs=[top_prediction, prediction_details, notes, annotated_image, status],
+        queue=False,
+    )
+    analyze_event.then(
         fn=predict,
         inputs=leaf_image,
-        outputs=[top_prediction, prediction_details, notes],
+        outputs=[top_prediction, prediction_details, notes, annotated_image, status],
         queue=False,
     )
 

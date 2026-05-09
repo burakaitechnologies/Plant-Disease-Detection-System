@@ -82,8 +82,9 @@ Suggested recording flow:
 2. Double-click `start.bat`
 3. Open the local Gradio URL
 4. Click one of the example leaf images or upload/capture your own leaf image
-5. Click **Analyze Leaf** and explain the top prediction and confidence scores
-6. Show `docs/AI_usage_log.md`, `results/`, and the final slides
+5. Click **Analyze Leaf**
+6. Explain the status update, the analyzed leaf-region box, and the confidence scores
+7. Show `docs/AI_usage_log.md`, `results/`, and the final slides
 
 ## Results
 
@@ -92,6 +93,7 @@ Results and screenshots should be saved in `results/` after the final demo recor
 - Screenshot of the Gradio app
 - Top-5 prediction table
 - Sample input image
+- Annotated leaf-region output image
 - Notes from the demo run
 
 ## AI Usage
