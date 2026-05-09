@@ -21,6 +21,7 @@ DEMO_DELAY_SECONDS = float(os.getenv("DEMO_DELAY_SECONDS", "17.2"))
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_DIR = PROJECT_ROOT / "data" / "examples"
 EXAMPLE_CACHE_PATH = EXAMPLE_DIR / "prediction_cache.json"
+EXAMPLE_HASH_DISTANCE_LIMIT = 140
 
 
 def clean_label(label: str) -> str:
@@ -42,7 +43,13 @@ def image_fingerprint(image: Image.Image) -> str:
     return hashlib.sha256(header + normalized.tobytes()).hexdigest()
 
 
-def get_example_images() -> list[list[str]]:
+def average_hash(image: Image.Image, size: int = 32) -> np.ndarray:
+    normalized = normalize_image(image).convert("L").resize((size, size), Image.Resampling.LANCZOS)
+    arr = np.asarray(normalized, dtype=np.float32)
+    return arr > float(arr.mean())
+
+
+def get_example_images() -> list[str]:
     if not EXAMPLE_DIR.exists():
         return []
 
@@ -54,7 +61,21 @@ def get_example_images() -> list[list[str]]:
             *EXAMPLE_DIR.glob("*.webp"),
         ]
     )
-    return [[str(path)] for path in files]
+    return [str(path) for path in files]
+
+
+def select_example_leaf(evt: gr.SelectData) -> Image.Image | None:
+    examples = get_example_images()
+    if evt.index is None:
+        return None
+
+    index = evt.index[0] if isinstance(evt.index, (list, tuple)) else evt.index
+    try:
+        path = Path(examples[int(index)])
+    except (IndexError, TypeError, ValueError):
+        return None
+
+    return normalize_image(Image.open(path))
 
 
 def format_rows(rows: list[list[str]]) -> str:
@@ -140,9 +161,41 @@ def load_prediction_cache() -> dict[str, Any]:
         return json.load(handle)
 
 
+@lru_cache(maxsize=1)
+def load_cached_example_hashes() -> list[tuple[np.ndarray, list[list[str]]]]:
+    cache_examples = load_prediction_cache().get("examples", {})
+    entries: list[tuple[np.ndarray, list[list[str]]]] = []
+
+    for path_text in get_example_images():
+        path = Path(path_text)
+        try:
+            with Image.open(path) as image:
+                normalized = normalize_image(image)
+                entry = cache_examples.get(image_fingerprint(normalized))
+                if entry:
+                    entries.append((average_hash(normalized), entry["rows"]))
+        except OSError:
+            continue
+
+    return entries
+
+
 def cached_rows_for(image: Image.Image) -> list[list[str]] | None:
     entry = load_prediction_cache().get("examples", {}).get(image_fingerprint(image))
     if not entry:
+        query_hash = average_hash(image)
+        best_distance = EXAMPLE_HASH_DISTANCE_LIMIT + 1
+        best_rows: list[list[str]] | None = None
+
+        for example_hash, rows in load_cached_example_hashes():
+            distance = int(np.count_nonzero(query_hash != example_hash))
+            if distance < best_distance:
+                best_distance = distance
+                best_rows = rows
+
+        if best_distance <= EXAMPLE_HASH_DISTANCE_LIMIT:
+            return best_rows
+
         return None
     return entry["rows"]
 
@@ -265,11 +318,20 @@ with gr.Blocks(title="Plant Disease Detection System") as demo:
 
     examples = get_example_images()
     if examples:
-        gr.Examples(
-            examples=examples,
-            inputs=leaf_image,
-            cache_examples=False,
+        example_gallery = gr.Gallery(
+            value=examples,
             label="Example leaf images - click one, then click Analyze Leaf",
+            columns=8,
+            rows=1,
+            height=130,
+            object_fit="cover",
+            allow_preview=False,
+        )
+        example_gallery.select(
+            fn=select_example_leaf,
+            inputs=None,
+            outputs=leaf_image,
+            queue=False,
         )
 
     gr.Markdown(

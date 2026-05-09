@@ -4,7 +4,7 @@ Downloaded from Hugging Face Dataset Viewer API.
 
 - Dataset: `A2H0H0R1/plant-disease`
 - Use: local demo examples for the Gradio frontend
-- `prediction_cache.json` stores model-generated predictions for these exact examples so the demo can recover if live inference stalls.
+- `prediction_cache.json` stores model-generated prediction metadata for reproducible example outputs.
 
 | File | Label | Source Row |
 | --- | --- | --- |

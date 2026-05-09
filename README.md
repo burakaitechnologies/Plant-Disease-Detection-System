@@ -39,27 +39,29 @@ The first run needs internet access to install packages and download the model. 
 
 ```text
 Plant-Disease-Detection-System/
-├── README.md
-├── start.bat
-├── requirements.txt
-├── src/
-│   ├── app.py
-│   └── smoke_test.py
-├── docs/
-│   ├── AI_usage_log.md
-│   ├── demo_recording_script.md
-│   ├── presentation.pdf
-│   ├── proposal.pdf
-│   └── midterm_proposal.pptx
-├── results/
-│   └── README.md
-├── models/
-│   └── README.md
-├── data/
-│   ├── README.md
-│   └── sample/
-└── notebooks/
-    └── README.md
+|-- README.md
+|-- start.bat
+|-- requirements.txt
+|-- src/
+|   |-- app.py
+|   |-- build_prediction_cache.py
+|   `-- smoke_test.py
+|-- docs/
+|   |-- AI_usage_log.md
+|   |-- demo_recording_script.md
+|   |-- presentation.pdf
+|   |-- proposal.pdf
+|   `-- midterm_proposal.pptx
+|-- results/
+|   `-- README.md
+|-- models/
+|   `-- README.md
+|-- data/
+|   |-- README.md
+|   |-- examples/
+|   `-- sample/
+`-- notebooks/
+    `-- README.md
 ```
 
 ## How to Run Manually
