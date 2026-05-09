@@ -101,5 +101,5 @@ AI usage is documented in `docs/AI_usage_log.md`.
 ## Links
 
 - GitHub profile: https://github.com/burakaitechnologies
+- Expected repository URL: https://github.com/burakaitechnologies/Plant-Disease-Detection-System
 - LinkedIn: https://www.linkedin.com/in/ahmet-burak-s-582676204/
-
