@@ -81,7 +81,7 @@ Suggested recording flow:
 1. Show the repository structure
 2. Double-click `start.bat`
 3. Open the local Gradio URL
-4. Upload or capture a leaf image
+4. Click one of the example leaf images or upload/capture your own leaf image
 5. Explain the top prediction and confidence scores
 6. Show `docs/AI_usage_log.md`, `results/`, and the final slides
 

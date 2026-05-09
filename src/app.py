@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import time
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import gradio as gr
@@ -13,6 +14,8 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 MODEL_ID = os.getenv("MODEL_ID", "A2H0H0R1/resnet-50-plant-disease")
 PORT = int(os.getenv("PORT", "7860"))
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE_DIR = PROJECT_ROOT / "data" / "examples"
 
 
 def clean_label(label: str) -> str:
@@ -22,6 +25,21 @@ def clean_label(label: str) -> str:
         .replace("  ", " ")
         .strip()
     )
+
+
+def get_example_images() -> list[list[str]]:
+    if not EXAMPLE_DIR.exists():
+        return []
+
+    files = sorted(
+        [
+            *EXAMPLE_DIR.glob("*.jpg"),
+            *EXAMPLE_DIR.glob("*.jpeg"),
+            *EXAMPLE_DIR.glob("*.png"),
+            *EXAMPLE_DIR.glob("*.webp"),
+        ]
+    )
+    return [[str(path)] for path in files]
 
 
 @lru_cache(maxsize=1)
@@ -100,8 +118,20 @@ with gr.Blocks(title="Plant Disease Detection System") as demo:
         outputs=[prediction_label, prediction_table, notes],
     )
 
+    examples = get_example_images()
+    if examples:
+        gr.Examples(
+            examples=examples,
+            inputs=leaf_image,
+            outputs=[prediction_label, prediction_table, notes],
+            fn=predict,
+            cache_examples=False,
+            run_on_click=True,
+            label="Example leaf images - click one to load and analyze",
+        )
+
     gr.Markdown(
-        "Model runs locally after download. Supported classes include apple, grape, corn, tomato, potato, strawberry, and other PlantVillage-style disease labels."
+        "Model runs locally after download. Example images are stored in `data/examples/`. Supported classes include apple, grape, corn, tomato, potato, strawberry, and other PlantVillage-style disease labels."
     )
 
 
@@ -112,4 +142,3 @@ if __name__ == "__main__":
         inbrowser=True,
         show_error=True,
     )
-
