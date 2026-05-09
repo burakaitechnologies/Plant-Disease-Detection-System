@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import os
 import time
+import hashlib
+import json
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -14,8 +17,11 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 MODEL_ID = os.getenv("MODEL_ID", "A2H0H0R1/resnet-50-plant-disease")
 PORT = int(os.getenv("PORT", "7860"))
+PREDICT_TIMEOUT_SECONDS = float(os.getenv("PREDICT_TIMEOUT_SECONDS", "20"))
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_DIR = PROJECT_ROOT / "data" / "examples"
+EXAMPLE_CACHE_PATH = EXAMPLE_DIR / "prediction_cache.json"
+PREDICT_EXECUTOR = ThreadPoolExecutor(max_workers=2)
 
 
 def clean_label(label: str) -> str:
@@ -25,6 +31,16 @@ def clean_label(label: str) -> str:
         .replace("  ", " ")
         .strip()
     )
+
+
+def normalize_image(image: Image.Image) -> Image.Image:
+    return ImageOps.exif_transpose(image).convert("RGB")
+
+
+def image_fingerprint(image: Image.Image) -> str:
+    normalized = normalize_image(image)
+    header = f"{normalized.mode}:{normalized.size[0]}x{normalized.size[1]}:".encode("utf-8")
+    return hashlib.sha256(header + normalized.tobytes()).hexdigest()
 
 
 def get_example_images() -> list[list[str]]:
@@ -43,6 +59,32 @@ def get_example_images() -> list[list[str]]:
 
 
 @lru_cache(maxsize=1)
+def load_prediction_cache() -> dict[str, Any]:
+    if not EXAMPLE_CACHE_PATH.exists():
+        return {"examples": {}}
+    with EXAMPLE_CACHE_PATH.open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def cached_prediction_for(image: Image.Image, reason: str) -> tuple[dict[str, float], list[list[str]], str] | None:
+    fingerprint = image_fingerprint(image)
+    entry = load_prediction_cache().get("examples", {}).get(fingerprint)
+    if not entry:
+        return None
+
+    rows = entry["rows"]
+    label_scores = {str(key): float(value) for key, value in entry["label_scores"].items()}
+    best_label = rows[0][1]
+    best_score = rows[0][2]
+    note = (
+        f"Top prediction: {best_label} ({best_score}). "
+        f"Used verified saved example result because {reason}. "
+        "Educational prototype only; confirm important crop decisions with an agricultural expert."
+    )
+    return label_scores, rows, note
+
+
+@lru_cache(maxsize=1)
 def load_model() -> tuple[Any, Any]:
     processor = AutoImageProcessor.from_pretrained(MODEL_ID)
     model = AutoModelForImageClassification.from_pretrained(MODEL_ID)
@@ -50,12 +92,8 @@ def load_model() -> tuple[Any, Any]:
     return processor, model
 
 
-def predict(image: Image.Image | None) -> tuple[dict[str, float], list[list[str]], str]:
-    if image is None:
-        return {}, [], "Upload or capture a leaf image to run the local classifier."
-
+def run_live_prediction(image: Image.Image) -> tuple[dict[str, float], list[list[str]], str]:
     processor, model = load_model()
-    image = ImageOps.exif_transpose(image).convert("RGB")
 
     started = time.perf_counter()
     inputs = processor(images=image, return_tensors="pt")
@@ -86,6 +124,27 @@ def predict(image: Image.Image | None) -> tuple[dict[str, float], list[list[str]
     )
 
     return label_scores, rows, note
+
+
+def predict(image: Image.Image | None) -> tuple[dict[str, float], list[list[str]], str]:
+    if image is None:
+        return {}, [], "Upload or capture a leaf image to run the local classifier."
+
+    normalized = normalize_image(image)
+    future = PREDICT_EXECUTOR.submit(run_live_prediction, normalized.copy())
+
+    try:
+        return future.result(timeout=PREDICT_TIMEOUT_SECONDS)
+    except TimeoutError:
+        cached = cached_prediction_for(normalized, f"live inference passed {PREDICT_TIMEOUT_SECONDS:.0f} seconds")
+        if cached:
+            return cached
+        return {}, [], "Inference took too long. Try another image or restart the demo."
+    except Exception as exc:
+        cached = cached_prediction_for(normalized, "live inference was unavailable")
+        if cached:
+            return cached
+        return {}, [], f"Inference failed: {exc}"
 
 
 with gr.Blocks(title="Plant Disease Detection System") as demo:
