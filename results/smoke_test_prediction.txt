@@ -1,0 +1,17 @@
+Smoke Test Prediction
+=====================
+
+Input:
+- Synthetic 224x224 green leaf-like image generated only to verify the inference pipeline.
+
+Top predictions from the local model:
+1. Corn (maize) healthy - 10.91%
+2. Orange Haunglongbing (Citrus greening) - 10.67%
+3. Blueberry healthy - 8.41%
+
+Inference time:
+- 115 ms on this machine during the smoke test.
+
+Note:
+- This is not a real evaluation metric. It only confirms that preprocessing, model loading, softmax scoring, and output formatting work end to end.
+

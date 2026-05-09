@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Local environment
+.venv/
+venv/
+env/
+
+# Hugging Face / model cache
+.cache/
+models/**/*.bin
+models/**/*.safetensors
+models/**/*.pt
+models/**/*.pth
+models/**/*.onnx
+
+# Notebook cache
+.ipynb_checkpoints/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Runtime logs
+*.log
+
+# Keep folder structure
+!models/README.md
+!data/README.md
+!data/sample/
+!results/README.md
+
