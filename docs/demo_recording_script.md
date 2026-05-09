@@ -26,7 +26,7 @@ Say:
 
 ## 4. Run Prediction
 
-Open `http://127.0.0.1:7860`, click one of the example leaf images, or upload/capture your own leaf image. Then click "Analyze Leaf" if the prediction has not already run.
+Open `http://127.0.0.1:7860`, click one of the example leaf images, or upload/capture your own leaf image. Then click "Analyze Leaf."
 
 Say:
 

@@ -82,7 +82,7 @@ Suggested recording flow:
 2. Double-click `start.bat`
 3. Open the local Gradio URL
 4. Click one of the example leaf images or upload/capture your own leaf image
-5. Explain the top prediction and confidence scores
+5. Click **Analyze Leaf** and explain the top prediction and confidence scores
 6. Show `docs/AI_usage_log.md`, `results/`, and the final slides
 
 ## Results

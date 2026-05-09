@@ -182,11 +182,8 @@ with gr.Blocks(title="Plant Disease Detection System") as demo:
         gr.Examples(
             examples=examples,
             inputs=leaf_image,
-            outputs=[prediction_label, prediction_table, notes],
-            fn=predict,
             cache_examples=False,
-            run_on_click=True,
-            label="Example leaf images - click one to load and analyze",
+            label="Example leaf images - click one, then click Analyze Leaf",
         )
 
     gr.Markdown(

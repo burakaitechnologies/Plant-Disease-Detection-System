@@ -17,4 +17,4 @@ For this final demo, users can click one of the included examples in the Gradio 
 
 ## Example Folder
 
-`data/examples/` contains real leaf images downloaded from the Hugging Face Dataset Viewer API for `A2H0H0R1/plant-disease`. These images appear as clickable examples in the Gradio frontend.
+`data/examples/` contains real leaf images downloaded from the Hugging Face Dataset Viewer API for `A2H0H0R1/plant-disease`. These images appear as clickable examples in the Gradio frontend. Click an example, then click **Analyze Leaf**.
