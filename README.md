@@ -42,6 +42,7 @@ Plant-Disease-Detection-System/
 |-- README.md
 |-- start.bat
 |-- requirements.txt
+|-- video-demo.mp4
 |-- src/
 |   |-- app.py
 |   |-- build_prediction_cache.py
@@ -76,7 +77,9 @@ python src\app.py
 
 ## Demo Video
 
-Final demo video link: add YouTube unlisted or Google Drive link here before submission.
+Final demo video: [`video-demo.mp4`](./video-demo.mp4) (committed to this repository).
+
+To watch: open the file on GitHub and click **View raw** / **Download**, or clone the repo and open `video-demo.mp4` locally.
 
 Suggested recording flow:
 
