@@ -11,7 +11,7 @@ from app import (
     MODEL_ID,
     image_fingerprint,
     normalize_image,
-    run_live_prediction,
+    score_image,
 )
 
 
@@ -28,11 +28,10 @@ def main() -> None:
 
     for path in examples:
         image = normalize_image(Image.open(path))
-        label_scores, rows, note = run_live_prediction(image)
+        rows, note = score_image(image)
         fingerprint = image_fingerprint(image)
         cache["examples"][fingerprint] = {
             "source_file": str(Path("data") / "examples" / path.name),
-            "label_scores": label_scores,
             "rows": rows,
             "live_note": note,
         }
@@ -44,4 +43,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

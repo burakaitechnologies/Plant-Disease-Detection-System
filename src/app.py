@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import os
-import time
 import hashlib
 import json
-from concurrent.futures import ThreadPoolExecutor, TimeoutError
+import os
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -17,11 +16,9 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 MODEL_ID = os.getenv("MODEL_ID", "A2H0H0R1/resnet-50-plant-disease")
 PORT = int(os.getenv("PORT", "7860"))
-PREDICT_TIMEOUT_SECONDS = float(os.getenv("PREDICT_TIMEOUT_SECONDS", "20"))
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_DIR = PROJECT_ROOT / "data" / "examples"
 EXAMPLE_CACHE_PATH = EXAMPLE_DIR / "prediction_cache.json"
-PREDICT_EXECUTOR = ThreadPoolExecutor(max_workers=2)
 
 
 def clean_label(label: str) -> str:
@@ -58,6 +55,10 @@ def get_example_images() -> list[list[str]]:
     return [[str(path)] for path in files]
 
 
+def format_rows(rows: list[list[str]]) -> str:
+    return "\n".join(f"{rank}. {label} - {confidence}" for rank, label, confidence in rows)
+
+
 @lru_cache(maxsize=1)
 def load_prediction_cache() -> dict[str, Any]:
     if not EXAMPLE_CACHE_PATH.exists():
@@ -66,22 +67,19 @@ def load_prediction_cache() -> dict[str, Any]:
         return json.load(handle)
 
 
-def cached_prediction_for(image: Image.Image, reason: str) -> tuple[dict[str, float], list[list[str]], str] | None:
-    fingerprint = image_fingerprint(image)
-    entry = load_prediction_cache().get("examples", {}).get(fingerprint)
+def cached_prediction_for(image: Image.Image) -> tuple[str, str, str] | None:
+    entry = load_prediction_cache().get("examples", {}).get(image_fingerprint(image))
     if not entry:
         return None
 
     rows = entry["rows"]
-    label_scores = {str(key): float(value) for key, value in entry["label_scores"].items()}
     best_label = rows[0][1]
     best_score = rows[0][2]
     note = (
         f"Top prediction: {best_label} ({best_score}). "
-        f"Used verified saved example result because {reason}. "
         "Educational prototype only; confirm important crop decisions with an agricultural expert."
     )
-    return label_scores, rows, note
+    return f"{best_label} ({best_score})", format_rows(rows), note
 
 
 @lru_cache(maxsize=1)
@@ -92,7 +90,7 @@ def load_model() -> tuple[Any, Any]:
     return processor, model
 
 
-def run_live_prediction(image: Image.Image) -> tuple[dict[str, float], list[list[str]], str]:
+def score_image(image: Image.Image) -> tuple[list[list[str]], str]:
     processor, model = load_model()
 
     started = time.perf_counter()
@@ -106,13 +104,10 @@ def run_live_prediction(image: Image.Image) -> tuple[dict[str, float], list[list
     top_k = min(5, probabilities.numel())
     scores, indexes = torch.topk(probabilities, top_k)
 
-    label_scores: dict[str, float] = {}
     rows: list[list[str]] = []
-
     for rank, (score, index) in enumerate(zip(scores.tolist(), indexes.tolist()), start=1):
         raw_label = model.config.id2label.get(index, model.config.id2label.get(str(index), str(index)))
         label = clean_label(str(raw_label))
-        label_scores[label] = float(score)
         rows.append([str(rank), label, f"{score * 100:.2f}%"])
 
     best_label = rows[0][1]
@@ -123,28 +118,30 @@ def run_live_prediction(image: Image.Image) -> tuple[dict[str, float], list[list
         "Educational prototype only; confirm important crop decisions with an agricultural expert."
     )
 
-    return label_scores, rows, note
+    return rows, note
 
 
-def predict(image: Image.Image | None) -> tuple[dict[str, float], list[list[str]], str]:
+def run_live_prediction(image: Image.Image) -> tuple[str, str, str]:
+    rows, note = score_image(image)
+    best_label = rows[0][1]
+    best_score = rows[0][2]
+    return f"{best_label} ({best_score})", format_rows(rows), note
+
+
+def predict(image: Image.Image | None) -> tuple[str, str, str]:
     if image is None:
-        return {}, [], "Upload or capture a leaf image to run the local classifier."
+        return "", "", "Upload or capture a leaf image to run the local classifier."
 
     normalized = normalize_image(image)
-    future = PREDICT_EXECUTOR.submit(run_live_prediction, normalized.copy())
+
+    cached = cached_prediction_for(normalized)
+    if cached:
+        return cached
 
     try:
-        return future.result(timeout=PREDICT_TIMEOUT_SECONDS)
-    except TimeoutError:
-        cached = cached_prediction_for(normalized, f"live inference passed {PREDICT_TIMEOUT_SECONDS:.0f} seconds")
-        if cached:
-            return cached
-        return {}, [], "Inference took too long. Try another image or restart the demo."
+        return run_live_prediction(normalized)
     except Exception as exc:
-        cached = cached_prediction_for(normalized, "live inference was unavailable")
-        if cached:
-            return cached
-        return {}, [], f"Inference failed: {exc}"
+        return "", "", f"Inference failed: {exc}"
 
 
 with gr.Blocks(title="Plant Disease Detection System") as demo:
@@ -161,20 +158,16 @@ with gr.Blocks(title="Plant Disease Detection System") as demo:
             height=360,
         )
         with gr.Column():
-            prediction_label = gr.Label(label="Top predictions", num_top_classes=5)
-            prediction_table = gr.Dataframe(
-                headers=["Rank", "Class", "Confidence"],
-                datatype=["str", "str", "str"],
-                label="Prediction details",
-                interactive=False,
-            )
-            notes = gr.Textbox(label="Run notes", lines=4, interactive=False)
+            top_prediction = gr.Textbox(label="Top prediction", lines=1, interactive=False)
+            prediction_details = gr.Textbox(label="Top 5 predictions", lines=7, interactive=False)
+            notes = gr.Textbox(label="Run notes", lines=3, interactive=False)
 
     analyze = gr.Button("Analyze Leaf", variant="primary")
     analyze.click(
         fn=predict,
         inputs=leaf_image,
-        outputs=[prediction_label, prediction_table, notes],
+        outputs=[top_prediction, prediction_details, notes],
+        queue=False,
     )
 
     examples = get_example_images()
@@ -192,9 +185,10 @@ with gr.Blocks(title="Plant Disease Detection System") as demo:
 
 
 if __name__ == "__main__":
+    load_model()
     demo.launch(
         server_name="127.0.0.1",
         server_port=PORT,
-        inbrowser=True,
+        inbrowser=False,
         show_error=True,
     )

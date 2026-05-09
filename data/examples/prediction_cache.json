@@ -3,13 +3,6 @@
   "examples": {
     "6912c2316d8beed197c04214caf057f5a0f1e043c06fc539d5fd4598d94db391": {
       "source_file": "data\\examples\\apple_apple_scab.jpg",
-      "label_scores": {
-        "Apple Apple scab": 0.617803692817688,
-        "Tomato Bacterial spot": 0.24344953894615173,
-        "Cherry (including sour) Powdery mildew": 0.039680276066064835,
-        "Tomato Early blight": 0.019480913877487183,
-        "Peach Bacterial spot": 0.013597220182418823
-      },
       "rows": [
         [
           "1",
@@ -37,17 +30,10 @@
           "1.36%"
         ]
       ],
-      "live_note": "Top prediction: Apple Apple scab (61.78%). Inference time: 88 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
+      "live_note": "Top prediction: Apple Apple scab (61.78%). Inference time: 111 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
     },
     "ebc8f96fdf600a1f999959f110a65e62cb057b30d31b45caaefbc283f17582fa": {
       "source_file": "data\\examples\\apple_healthy.jpg",
-      "label_scores": {
-        "Apple healthy": 0.8848046064376831,
-        "Peach healthy": 0.048755671828985214,
-        "Soybean healthy": 0.03156876936554909,
-        "Blueberry healthy": 0.005553210619837046,
-        "Apple Apple scab": 0.005098321475088596
-      },
       "rows": [
         [
           "1",
@@ -75,17 +61,10 @@
           "0.51%"
         ]
       ],
-      "live_note": "Top prediction: Apple healthy (88.48%). Inference time: 55 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
+      "live_note": "Top prediction: Apple healthy (88.48%). Inference time: 104 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
     },
     "518e90535e4d58ebd85c49cb38c7bbde7dfb7504820c7f2250e3ee3d57d227a9": {
       "source_file": "data\\examples\\corn_maize_common_rust.jpg",
-      "label_scores": {
-        "Corn (maize) Common rust": 0.7106638550758362,
-        "Corn (maize) Northern Leaf Blight": 0.24892297387123108,
-        "Corn (maize) Cercospora leaf spot Gray leaf spot": 0.030354514718055725,
-        "Apple Cedar apple rust": 0.001490388298407197,
-        "Grape Esca (Black Measles)": 0.0012267435668036342
-      },
       "rows": [
         [
           "1",
@@ -113,17 +92,10 @@
           "0.12%"
         ]
       ],
-      "live_note": "Top prediction: Corn (maize) Common rust (71.07%). Inference time: 52 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
+      "live_note": "Top prediction: Corn (maize) Common rust (71.07%). Inference time: 66 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
     },
     "02abb9bf29143fd979cdb489a3f752ae570676e79d26d057f7fc2bfee833dbeb": {
       "source_file": "data\\examples\\grape_leaf_blight_isariopsis_leaf_spot.jpg",
-      "label_scores": {
-        "Grape Leaf blight (Isariopsis Leaf Spot)": 0.9685564041137695,
-        "Strawberry Leaf scorch": 0.006440759636461735,
-        "Tomato Septoria leaf spot": 0.004913584794849157,
-        "Apple Apple scab": 0.0027001684065908194,
-        "Potato Early blight": 0.002397848293185234
-      },
       "rows": [
         [
           "1",
@@ -151,17 +123,10 @@
           "0.24%"
         ]
       ],
-      "live_note": "Top prediction: Grape Leaf blight (Isariopsis Leaf Spot) (96.86%). Inference time: 48 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
+      "live_note": "Top prediction: Grape Leaf blight (Isariopsis Leaf Spot) (96.86%). Inference time: 46 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
     },
     "b969d534f311253c982d2ec166265a6a73447058f3e7f7d57c13bb961b4f75f8": {
       "source_file": "data\\examples\\potato_early_blight.jpg",
-      "label_scores": {
-        "Potato Early blight": 0.6962586641311646,
-        "Potato Late blight": 0.2612159252166748,
-        "Potato healthy": 0.009130404330790043,
-        "Strawberry Leaf scorch": 0.008460716344416142,
-        "Grape Leaf blight (Isariopsis Leaf Spot)": 0.0031066769734025
-      },
       "rows": [
         [
           "1",
@@ -189,17 +154,10 @@
           "0.31%"
         ]
       ],
-      "live_note": "Top prediction: Potato Early blight (69.63%). Inference time: 47 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
+      "live_note": "Top prediction: Potato Early blight (69.63%). Inference time: 46 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
     },
     "fdc4f2ae36105053fc157f9dcaa092513e9b86bd3e526e51f26e56c4ce5acd06": {
       "source_file": "data\\examples\\strawberry_leaf_scorch.jpg",
-      "label_scores": {
-        "Strawberry Leaf scorch": 0.7519134879112244,
-        "Grape Leaf blight (Isariopsis Leaf Spot)": 0.0774136632680893,
-        "Potato Early blight": 0.03987344726920128,
-        "Grape Black rot": 0.03646098077297211,
-        "Tomato Septoria leaf spot": 0.021343285217881203
-      },
       "rows": [
         [
           "1",
@@ -227,17 +185,10 @@
           "2.13%"
         ]
       ],
-      "live_note": "Top prediction: Strawberry Leaf scorch (75.19%). Inference time: 49 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
+      "live_note": "Top prediction: Strawberry Leaf scorch (75.19%). Inference time: 53 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
     },
     "ca61db7e9e46e5983ec6e59c0feb44835cc440ed7afe566c886f7d872532e46d": {
       "source_file": "data\\examples\\tomato_healthy.jpg",
-      "label_scores": {
-        "Tomato healthy": 0.7723767161369324,
-        "Soybean healthy": 0.10203550010919571,
-        "Cherry (including sour) healthy": 0.04736108332872391,
-        "Grape healthy": 0.018642164766788483,
-        "Pepper, bell healthy": 0.01566006802022457
-      },
       "rows": [
         [
           "1",
@@ -265,17 +216,10 @@
           "1.57%"
         ]
       ],
-      "live_note": "Top prediction: Tomato healthy (77.24%). Inference time: 53 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
+      "live_note": "Top prediction: Tomato healthy (77.24%). Inference time: 48 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
     },
     "a026a5b4fb872028cad49f120e851021dee8690349f1d07292965d258077ea5d": {
       "source_file": "data\\examples\\tomato_late_blight.jpg",
-      "label_scores": {
-        "Tomato Spider mites Two-spotted spider mite": 0.3659115731716156,
-        "Potato Late blight": 0.21432079374790192,
-        "Tomato Late blight": 0.10989741235971451,
-        "Tomato Early blight": 0.08219467848539352,
-        "Tomato Tomato mosaic virus": 0.07065047323703766
-      },
       "rows": [
         [
           "1",
@@ -303,7 +247,7 @@
           "7.07%"
         ]
       ],
-      "live_note": "Top prediction: Tomato Spider mites Two-spotted spider mite (36.59%). Inference time: 53 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
+      "live_note": "Top prediction: Tomato Spider mites Two-spotted spider mite (36.59%). Inference time: 48 ms. Educational prototype only; confirm important crop decisions with an agricultural expert."
     }
   }
 }
